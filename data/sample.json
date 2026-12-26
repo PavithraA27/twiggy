@@ -1,0 +1,4 @@
+[{"id":"r1","name":"Spice Route","city":"Bengaluru","cuisine":"North Indian","rating":4.4,"prep_min":15,"distance_km":3,"open":true,
+"menu":[{"id":"d1","name":"Chilli Paneer","price":240,"diet":"veg","spice":3,"allergens":["dairy","soy"]},
+{"id":"d2","name":"Peanut Chaat","price":120,"diet":"veg","spice":2,"allergens":["peanuts"]},
+{"id":"d3","name":"Chicken Curry","price":280,"diet":"nonveg","spice":3,"allergens":[]}]}]
