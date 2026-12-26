@@ -22,3 +22,5 @@ Open http://localhost:8000. `LLM_URL` can point to any OpenAI-compatible API (de
 
 ## Evals
 With the server running: `python evals.py 25`. Results go to `eval_results.md`.
+
+## Eval results (25 intents)
