@@ -24,3 +24,9 @@ Open http://localhost:8000. `LLM_URL` can point to any OpenAI-compatible API (de
 With the server running: `python evals.py 25`. Results go to `eval_results.md`.
 
 ## Eval results (25 intents)
+- Intents: 25
+- Task success (heuristic): 12/25
+- Constraint violations: 0
+- Avg tool calls: 2.0
+- Avg latency: 19.3s
+- Total tokens (cost basis): 66813
