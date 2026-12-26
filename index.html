@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Genie</title>
+<style>:root{color-scheme:light dark}body{font:16px system-ui;max-width:640px;margin:auto;padding:16px}input,select,button{font:inherit;padding:8px;margin:2px}pre{white-space:pre-wrap}#cart{border:2px solid #e8590c;padding:8px}</style>
+<h1>Twiggy Genie</h1>
+<div id="auth"><input id="email" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Password">
+<input id="city" value="Bengaluru"><input id="address" placeholder="Address"><select id="diet"><option>veg<option>jain<option>eggetarian<option>nonveg</select>
+<input id="al" placeholder="Allergens, comma separated"><input id="budget" type="number" value="500">
+<button onclick="go('signup')">Sign up</button><button onclick="go('login')">Log in</button></div>
+<div id="cart">Cart is empty</div><pre id="log"></pre><input id="q" placeholder="What would you like?"><button onclick="send()">Send</button>
+<script>
+let token="";const $=i=>document.getElementById(i),say=t=>$("log").textContent+=t+"\n";
+async function go(kind){const r=await fetch("/api/"+kind,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:$("email").value,password:$("pw").value,profile:{city:$("city").value,address:$("address").value,diet:$("diet").value,budget:+$("budget").value,allergens:$("al").value.split(",").filter(x=>x.trim())}})});
+const d=await r.json();if(!r.ok)return say(d.detail);token=d.token;$("auth").hidden=true;say("Signed in")}
+async function send(){const text=$("q").value;$("q").value="";say("You: "+text);
+const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({text})});
+const rd=r.body.getReader(),dec=new TextDecoder();let buf="";
+for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});const parts=buf.split("\n\n");buf=parts.pop();
+for(const p of parts){const e=JSON.parse(p.slice(6));if(e.tool)say("  tool: "+e.tool+" "+JSON.stringify(e.args));if("reply"in e)say("Genie: "+e.reply);if(e.error)say("Error: "+e.error);
+if(e.cart)$("cart").textContent=e.cart.items.length?e.cart.items.map(i=>i.qty+" × "+i.name+" ₹"+i.amount).join(", ")+" | Total ₹"+e.cart.total:"Cart is empty"}}}
+</script>

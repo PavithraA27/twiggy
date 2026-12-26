@@ -78,4 +78,6 @@ def signup(body: dict):
 def login(body: dict):
     return reply(core.login, body.get("email", ""), body.get("password", ""))
 
+import genie
+app.include_router(genie.router)
 app.mount("/", mcp_app)

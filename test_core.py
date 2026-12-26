@@ -7,13 +7,14 @@ def refused(fn, *a):
 
 core.seed()
 u = core.auth(core.new_user({"diet": "veg", "allergens": ["peanuts"], "city": "Bengaluru", "budget": 500}))
-assert [d["id"] for d in core.menu(u, "r1")] == ["d1"]
-assert refused(core.add_to_cart, u, "r1", "d2", 1)
-assert refused(core.add_to_cart, u, "r1", "d3", 1)
+safe = core.menu(u, "R001")
+assert safe and not any("Lemon Rice (Regular)" == d["name"] and d["id"] == "D0010" for d in safe)
+assert refused(core.add_to_cart, u, "R001", "D0010", 1)  # peanut
+assert refused(core.add_to_cart, u, "R001", "D0002", 1)  # nonveg
 assert refused(core.place, u, "fake")
-core.add_to_cart(u, "r1", "d1", 10)
+core.add_to_cart(u, "R001", "D0005", 8)
 p = core.preview(u)
 assert refused(core.place, u, p["confirmation_id"])  # above Rs 2000
 assert core.place(u, p["confirmation_id"], True)["status"] == "PLACED"
-assert refused(core.place, u, p["confirmation_id"], True)  # single use
+assert refused(core.place, u, p["confirmation_id"], True)
 print("All checks passed")

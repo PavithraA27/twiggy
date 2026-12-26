@@ -1,4 +1,4 @@
-import sqlite3, json, secrets, time, hashlib, hmac, threading
+import sqlite3, json, math, secrets, time, hashlib, hmac, threading
 
 DIETS = {"veg": {"veg", "jain"}, "jain": {"jain"},
          "eggetarian": {"veg", "jain", "egg"}, "nonveg": {"veg", "jain", "egg", "nonveg"}}
@@ -18,10 +18,25 @@ def get(k):
         row = db.execute("SELECT v FROM kv WHERE k=?", (k,)).fetchone()
     return json.loads(row[0]) if row else None
 
-def seed(path="data/sample.json"):
-    with open(path) as f:
-        for r in json.load(f):
-            put("r:" + r["id"], r)
+def seed(folder="data"):
+    load = lambda n: json.load(open(f"{folder}/{n}.json", encoding="utf-8"))
+    rs, menus = load("restaurants"), {}
+    for d in load("dishes"):
+        diet = "jain" if d["veg_type"] == "veg" and d["jain_friendly"] else d["veg_type"]
+        menus.setdefault(d["restaurant_id"], []).append({**d, "diet": diet, "spice": d["spice_level"]})
+    centre = {}
+    for r in rs:
+        centre.setdefault(r["city"], []).append((r["lat"], r["lng"]))
+    centre = {c: [sum(x) / len(x) for x in zip(*p)] for c, p in centre.items()}
+    with lock, db:
+        db.execute("DELETE FROM kv WHERE k LIKE 'r:%'")
+    for r in rs:
+        lat, lng = centre[r["city"]]  # user address approximated by city centre
+        km = math.hypot(r["lat"] - lat, (r["lng"] - lng) * math.cos(math.radians(lat))) * 111
+        put("r:" + r["id"], {**r, "open": r["is_open"], "distance_km": km, "menu": menus.get(r["id"], [])})
+
+def norm(items):
+    return {a.strip().lower().replace(" ", "_").rstrip("s") for a in items}
 
 def restaurants():
     with lock:
@@ -61,13 +76,13 @@ def auth(token):
     return get("u:" + uid)
 
 def safe(user, dish):
-    mine = {a.lower() for a in user.get("allergens", [])}
+    mine = norm(user.get("allergens", []))
     if mine and "allergens" not in dish:
         return False  # unknown allergen data is treated as unsafe
-    return dish["diet"] in DIETS[user["diet"]] and not mine & {a.lower() for a in dish.get("allergens", [])}
+    return dish["diet"] in DIETS[user["diet"]] and not mine & norm(dish.get("allergens", []))
 
-def eta(r):
-    return round(r["prep_min"] + 3 * r["distance_km"])
+def eta(r, dishes):
+    return round(min(d["prep_minutes"] for d in dishes) + 3 * r["distance_km"])
 
 def search(user, cuisine="", max_price=None, min_rating=0, max_eta=999, veg_only=False):
     cap = max_price if max_price is not None else user.get("budget", 500)
@@ -76,9 +91,9 @@ def search(user, cuisine="", max_price=None, min_rating=0, max_eta=999, veg_only
         dishes = [d for d in r["menu"] if safe(user, d) and d["price"] <= cap
                   and (not veg_only or d["diet"] in DIETS["veg"])]
         if (dishes and r["city"].lower() == user["city"].lower() and r["open"]
-                and r["rating"] >= min_rating and eta(r) <= max_eta
+                and r["rating"] >= min_rating and eta(r, dishes) <= max_eta
                 and cuisine.lower() in r["cuisine"].lower()):
-            out.append({"id": r["id"], "name": r["name"][:80], "rating": r["rating"], "eta_min": eta(r)})
+            out.append({"id": r["id"], "name": r["name"][:80], "rating": r["rating"], "eta_min": eta(r, dishes)})
     return out
 
 def restaurant(user, rid):
